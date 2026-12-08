@@ -1,0 +1,95 @@
+name: Ensure that Nerdpack version has been updated
+on:
+  pull_request:
+    paths:
+      - e2e/nerdpack/**
+  branches:
+    - 'main'
+
+permissions:
+  pull-requests: read
+
+env:
+  FETCH_DEPTH: 100
+
+jobs:
+  check-nerdpack-version:
+    runs-on: [ self-hosted ]
+
+    steps:
+      - name: Checkout versioning file from head branch
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: ${{ env.FETCH_DEPTH }}
+          ref: ${{github.event.pull_request.head.ref}}
+          repository: ${{github.event.pull_request.head.repo.full_name}}
+          persist-credentials: false
+          path: head
+          sparse-checkout-cone-mode: false
+          submodules: true
+          sparse-checkout: |
+            nerdpack/package.json
+
+      - name: Checkout versioning file from base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.base_ref }}
+          fetch-depth: ${{ env.FETCH_DEPTH }}
+          repository: ${{github.event.pull_request.head.repo.full_name}}
+          persist-credentials: false
+          path: base
+          sparse-checkout-cone-mode: false
+          submodules: true
+          sparse-checkout: |
+            nerdpack/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24.22.3"
+
+      - name: Compare package.json versions for Nerdpack
+        uses: actions/github-script@v9
+        env:
+          BASE_BRANCH_FILE_PATH: base/nerdpack/package.json
+          HEAD_REF_FILE_PATH: head/nerdpack/package.json
+        with:
+          script: |
+            import fs from "node:fs"
+            
+            /**
+            * Returns -1 if the base version is LESS than the target version
+            * Returns 0 if the base version is EQUAL TO the target version
+            * Returns 1 if the base version is GREATER than the target version
+            *
+            * -1 is expected to be returned as the target version must be larger than the base in order to merge.
+            *
+            * This should only be used for semantic versions that match `x.x.x` patterns!
+            * This may not produce correct comparisons for beta versions or other strings that do not match that pattern.
+            *
+            * @type {(baseVersion: string, targetVersion: string) => number}
+            */
+            const semverCompare = new Intl.Collator("en", {numeric: true}).compare;
+            
+            const {BASE_BRANCH_FILE_PATH, HEAD_REF_FILE_PATH} = process.env;
+            if (!BASE_BRANCH_FILE_PATH || !HEAD_REF_FILE_PATH) {
+            throw Error(`Missing file path for either the base or head ref (target) branch "package.json" files.` +
+            `\nBASE_BRANCH_FILE_PATH: "${BASE_BRANCH_FILE_PATH ?? 'missing'}` +
+                  `\nHEAD_REF_FILE_PATH: "${HEAD_REF_FILE_PATH ?? 'missing'}"`)
+            }
+            
+            const baseVersion = JSON.parse(fs.readFileSync(BASE_BRANCH_FILE_PATH).toString()).version;
+            const targetVersion = JSON.parse(fs.readFileSync(HEAD_REF_FILE_PATH).toString()).version;
+            
+            if (!baseVersion || !targetVersion) {
+            throw Error(`There was an issue reading one of the versions from a "package.json" file.` +
+            `\nBase Version: "${baseVersion ?? 'missing'}` +
+                  `\nTarget version: "${targetVersion ?? 'missing'}"`)
+            }
+            
+            if (semverCompare(baseVersion, targetVersion) !== -1) {
+            throw Error(`The target version "${targetVersion}" is not greater than the base version of ${baseVersion}".` +
+            `\nPlease increase the target version with a patch, minor, or major semantic version change.`)
+            }
+            
+            console.log(`Success: Target version ${targetVersion} is greater than the base version of ${baseVersion}.`)
