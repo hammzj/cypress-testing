@@ -3,8 +3,8 @@ on:
   pull_request:
     paths:
       - e2e/nerdpack/**
-  branches:
-    - 'main'
+    branches:
+      - 'main'
 
 permissions:
   pull-requests: read
