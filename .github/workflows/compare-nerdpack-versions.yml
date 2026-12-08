@@ -10,7 +10,7 @@ permissions:
   pull-requests: read
 
 env:
-  FETCH_DEPTH: 100
+  FETCH_DEPTH: 10
 
 jobs:
   check-nerdpack-version:
@@ -22,7 +22,6 @@ jobs:
         with:
           fetch-depth: ${{ env.FETCH_DEPTH }}
           ref: ${{github.event.pull_request.head.ref}}
-          repository: ${{github.event.pull_request.head.repo.full_name}}
           persist-credentials: false
           path: head
           sparse-checkout-cone-mode: false
@@ -35,7 +34,6 @@ jobs:
         with:
           ref: ${{ github.base_ref }}
           fetch-depth: ${{ env.FETCH_DEPTH }}
-          repository: ${{github.event.pull_request.head.repo.full_name}}
           persist-credentials: false
           path: base
           sparse-checkout-cone-mode: false
