@@ -53,7 +53,7 @@ jobs:
           HEAD_REF_FILE_PATH: head/nerdpack/package.json
         with:
           script: |
-            import fs from "node:fs"
+            const fs = require("node:fs");
             
             /**
             * Returns -1 if the base version is LESS than the target version
