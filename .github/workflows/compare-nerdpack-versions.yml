@@ -14,7 +14,7 @@ env:
 
 jobs:
   check-nerdpack-version:
-    runs-on: [ self-hosted ]
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout versioning file from head branch
