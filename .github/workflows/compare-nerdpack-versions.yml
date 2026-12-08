@@ -2,7 +2,7 @@ name: Ensure that Nerdpack version has been updated
 on:
   pull_request:
     paths:
-      - e2e/nerdpack/**
+      - nerdpack/**
     branches:
       - 'main'
 
